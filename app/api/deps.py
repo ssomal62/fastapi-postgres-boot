@@ -38,38 +38,26 @@ def get_db_health_dependency():
 
 # 여기에 필요한 import 문을 작성하세요
 from app.core.config import get_settings
-from app.core.db import get_db_connection, check_db_connection
-from sqlalchemy.orm import Session
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-
-engine = create_engine("postgresql://postgres:postgres@localhost:5432/rag")
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-def get_db() -> Session:
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+from app.core.db import get_async_session_factory, check_db_connection
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # 12단계: get_settings_dependency 함수 작성
-# 설정을 의존성으로 주입하는 함수를 작성하세요
-
 def get_settings_dependency():
     return get_settings()
 
-
-# 13단계: get_db_connection_dependency 함수 작성
-# DB 연결을 의존성으로 주입하는 함수를 작성하세요
-
-async def get_db_connection_dependency():
-    async with get_db_connection() as conn:
-        yield conn
-
+# 13단계: get_db 함수 작성 (SQLAlchemy 비동기 세션)
+async def get_db() -> AsyncSession:
+    session_factory = await get_async_session_factory()
+    async with session_factory() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
 
 # 14단계: get_db_health_dependency 함수 작성
-# DB 헬스체크를 의존성으로 주입하는 함수를 작성하세요
-
 async def get_db_health_dependency():
-    return await check_db_connection()
+    try:
+        return await check_db_connection()
+    except Exception as e:
+        print(f"Health check error: {e}")
+        return False

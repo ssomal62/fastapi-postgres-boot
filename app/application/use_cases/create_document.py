@@ -30,7 +30,7 @@ class CreateDocumentUseCase:
 
 # 여기에 필요한 import 문을 작성하세요
 from typing import Optional
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.entities import DocumentCreate, Document, DocumentResponse
 from app.infrastructure.repositories.documents_pg import insert_document
 from pydantic import ValidationError
@@ -41,12 +41,12 @@ from pydantic import ValidationError
 ALLOWED_LANGS = {"english", "spanish", "french", "german", "portuguese", "italian", "russian", "chinese", "japanese", "korean"}
 
 class CreateDocumentUseCase:
-    def execute(self, db:Session, payload: DocumentCreate) -> DocumentResponse:
+    async def execute(self, db: AsyncSession, payload: DocumentCreate) -> DocumentResponse:
     
         # 1) 전처리
         title = payload.title.strip()
         content = payload.content.strip()
-        lang = (payload.lang or "englisth").strip().lower()
+        lang = (payload.lang or "english").strip().lower()  # "englisth" -> "english" 오타 수정
         tags = payload.tags or []
 
         # 2) 비즈니스 검증
@@ -73,7 +73,7 @@ class CreateDocumentUseCase:
             raise ValueError(e.errors())
 
         # 4) 저장 (Repository)
-        created: Document = insert_document(db, normalized_payload)
+        created: Document = await insert_document(db, normalized_payload)
 
         # 5) 응답 DTO로 반환
         return DocumentResponse.model_validate(created)

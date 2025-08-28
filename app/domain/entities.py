@@ -26,10 +26,12 @@ SQLAlchemy로 데이터베이스 모델을, Pydantic으로 API 스키마를 정�
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from datetime import datetime
+from fastapi import Query
 
 from sqlalchemy import String, Text, func, DateTime, Integer
-from sqlalchemy.orm import DeclarativeBase,Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import ARRAY
+from dataclasses import dataclass
 
 # SQLAlchemy Base 클래스 (2.x 스타일)
 class Base(DeclarativeBase):
@@ -41,7 +43,7 @@ class Base(DeclarativeBase):
 class Document(Base):
     __tablename__ = "documents"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
@@ -51,6 +53,8 @@ class Document(Base):
     # ARRAY(String)는 Postgre 전용 타입
 
     tags: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
+
+    # content_tsv는 PostgreSQL에서 GENERATED ALWAYS AS로 자동 생성되므로 제거
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -78,6 +82,11 @@ class DocumentResponse(DocumentBase):
 
     # v2 방식: ORM 객체를 바로 검증/직렬화
     model_config = ConfigDict(from_attributes=True)
+
+class DocumentSearchRequest(BaseModel):
+    query: str = Query(..., description="검색할 텍스트")
+    lang: str = Query(default="english", description="검색할 언어")
+    top_k: int = Query(default=10, ge=1, le=100, description="반환할 최대 문서 수")
 
     """
     DocumentResponse : 자바에서 DTO 같은 역할

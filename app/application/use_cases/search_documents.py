@@ -29,32 +29,32 @@ class SearchDocumentsUseCase:
 """
 
 # 여기에 필요한 import 문을 작성하세요
-from types import ClassMethodDescriptorType
-from typing import list
-from sqlalchemy.orm import Session
+from typing import List
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.entities import Document, DocumentResponse, DocumentSearchRequest
 from app.infrastructure.repositories.documents_pg import search_documents
-
-ALLOWED_LANGS = {"english", "spanish", "french", "german", "portuguese", "italian", "russian", "chinese", "japanese", "korean"}
-DEFAULT_TOP_K = 10
-MAX_TOP_K = 100
-MIN_TOP_K = 1
 
 # 26단계: SearchDocumentsUseCase 클래스 작성
 # 문서 검색을 위한 비즈니스 로직을 구현하는 클래스를 작성하세요
 
 class SearchDocumentUseCase:
-    def execute(self, db: Session, payload: DocumentSearchRequest) -> list[DocumentResponse]:
+    # 클래스 상수 정의
+    ALLOWED_LANGS = {"english", "spanish", "french", "german", "portuguese", "italian", "russian", "chinese", "japanese", "korean"}
+    DEFAULT_TOP_K = 10
+    MAX_TOP_K = 100
+    MIN_TOP_K = 1
+    
+    async def execute(self, db: AsyncSession, payload: DocumentSearchRequest) -> list[DocumentResponse]:
         query = self._normalize_query(payload.query)
         lang = self._normalize_lang(payload.lang or "english")
         top_k = self._normalize_top_k(payload.top_k)
 
         if not query:
             raise ValueError("query must not be empty")
-        if self.ALLOWED_LANGS and lang not in self.ALLOWED_LANGS:
+        if lang not in self.ALLOWED_LANGS:
             raise ValueError(f"unsupported language: {lang}")
 
-        docs: list[Document] = search_documents(db, query, lang, top_k)
+        docs: list[Document] = await search_documents(db, query, lang, top_k)
 
         return [DocumentResponse.model_validate(d) for d in docs]
 

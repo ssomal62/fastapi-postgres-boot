@@ -40,29 +40,29 @@ def get_document(doc_id: int):
 # 여기에 필요한 import 문을 작성하세요
 from app.domain.entities import DocumentResponse, DocumentCreate
 from fastapi import APIRouter, HTTPException, status, Depends, Path
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_db
 from app.application.use_cases.create_document import CreateDocumentUseCase
 from app.application.use_cases.get_document import GetDocumentUseCase
 
-router = APIRouter(prefix="/docs", tags=["documents"])
+router = APIRouter(prefix="/docs", tags=["docs"])
 
 # 27단계: create_document 엔드포인트 작성
 # `POST /docs` 경로를 처리하는 핸들러를 작성하세요
 
 @router.post(
     "/", 
-    response_model=DocumentResponse
+    response_model=DocumentResponse,
     status_code=status.HTTP_201_CREATED,
     summary="문서 생성"
 )
 async def create_document(
     payload: DocumentCreate, 
-    db: Session = Depends(get_db)
-    ) -> DocumentResponse:
+    db: AsyncSession = Depends(get_db)
+) -> DocumentResponse:
     uc = CreateDocumentUseCase()
     try:
-        result = uc.execute(db, payload.title, payload.content, payload.lang)
+        result = await uc.execute(db, payload)  # await 추가
         return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -79,13 +79,13 @@ async def create_document(
     response_model=DocumentResponse,
     summary="문서 단건 조회"
 )
-def get_document(
+async def get_document(
     doc_id: int = Path(..., ge=1, description="문서 ID"),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ) -> DocumentResponse:
     uc = GetDocumentUseCase()
     try:
-        result = uc.execute(db, doc_id)
+        result = await uc.execute(db, doc_id)  # Connection 객체 전달
         if result is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not Found")
         return result

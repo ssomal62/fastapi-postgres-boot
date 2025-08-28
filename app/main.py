@@ -84,13 +84,15 @@ def root():
 
 from app.api.routers import health
 from app.api.routers import docs
+from app.api.routers import search
 
-app.include_router(health.router, prefix="/api/v1", tags=["health"])
+app.include_router(health.router, prefix="/api/v1/health", tags=["health"])
 app.include_router(docs.router, prefix="/api/v1", tags=["docs"])
 
 
 # 30단계: 최종 라우터 등록
 # 모든 라우터를 앱에 연결하세요
+app.include_router(search.router, prefix="/api/v1", tags=["search"])
 
 
 # 31단계: 최종 실행 및 전체 테스트 준비

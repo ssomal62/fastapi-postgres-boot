@@ -30,7 +30,7 @@ class GetDocumentUseCase:
 
 # 여기에 필요한 import 문을 작성하세요
 from typing import Optional
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.entities import Document, DocumentResponse
 from app.infrastructure.repositories.documents_pg import get_document
 
@@ -38,11 +38,11 @@ from app.infrastructure.repositories.documents_pg import get_document
 # 문서 조회를 위한 비즈니스 로직을 구현하는 클래스를 작성하세요
 
 class GetDocumentUseCase:
-    def excecute(selg, db: Session, doc_id: int) -> Optional[DocumentResponse]:
+   async def execute(self, db: AsyncSession, doc_id: int) -> Optional[DocumentResponse]:  # 오타 수정
         if doc_id <= 0:
             raise ValueError("doc_id must be positive integer")
 
-        doc: Optional[Document] = get_document(db, doc_id)
+        doc: Optional[Document] = await get_document(db, doc_id)
 
         if doc is None:
             return None

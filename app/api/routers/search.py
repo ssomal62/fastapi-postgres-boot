@@ -31,7 +31,38 @@ def search_documents(q: str = Query(...), top_k: int = Query(10), lang: str = Qu
 """
 
 # 여기에 필요한 import 문을 작성하세요
+from fastapi import APIRouter, Query, Depends, status, HTTPException
+from app.domain.entities import DocumentResponse, DocumentSearchRequest
+from app.api.deps import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.application.use_cases.search_documents import SearchDocumentUseCase
 
+router = APIRouter(prefix="/search", tags=["search"])
 
 # 29단계: search_documents 엔드포인트 작성
 # `GET /search` 경로를 처리하는 핸들러를 작성하세요
+
+@router.get(
+    "/", 
+    response_model=list[DocumentResponse],
+    status_code=status.HTTP_200_OK,
+    summary="문서 검색"
+    )
+async def search_documents(
+    q: str = Query(..., description="검색할 쿼리"),
+    lang: str = Query("english", description="검색할 언어"),
+    top_k: int = Query(10, ge=1, le=100, description="반환할 문서 수"),
+    db: AsyncSession = Depends(get_db)
+) -> list[DocumentResponse]:
+    try:
+        payload = DocumentSearchRequest(query=q, lang=lang, top_k=top_k)
+        uc = SearchDocumentUseCase()
+        result = await uc.execute(db, payload)
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except Exception as e:
+        import traceback
+        error_detail = f"Internal server error: {str(e)}\n{traceback.format_exc()}"
+        print(error_detail)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=error_detail)

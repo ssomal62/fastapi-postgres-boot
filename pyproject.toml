@@ -27,11 +27,10 @@ requires-python = ">=3.12"
 dependencies = [ # 프로덕션에서 필요한 패키지들
     "fastapi>=0.114.0",
     "uvicorn[standard]>=0.30.0",
-    "psycopg2-binary>=2.9.0",   # PostgreSQL 드라이버
-    "psycopg-pool>=1.0.0",  
+    "asyncpg>=0.29.0",          # PostgreSQL 비동기 드라이버 (SQLAlchemy 비동기용)
+    "sqlalchemy[asyncio]>=2.0.0", # SQLAlchemy 비동기 지원
     "pydantic-settings>=2",     # 환경 변수 관리
     "pydantic>=2.0.0",
-    "sqlalchemy>=2.0.0",        # ORM
     "alembic>=1.13.0"           # 데이터베이스 마이그레이션
 ] 
 

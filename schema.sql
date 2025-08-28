@@ -42,6 +42,12 @@ CREATE TABLE IF NOT EXISTS documents (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 풀텍스트 검색용 컬럼 추가
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS content_tsv tsvector 
+GENERATED ALWAYS AS (
+    to_tsvector('korean', title || ' ' || content)
+) STORED;
+
 -- updated_at 자동 업데이트를 위한 트리거 함수
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
@@ -57,7 +63,13 @@ CREATE TRIGGER update_documents_updated_at
     FOR EACH ROW 
     EXECUTE FUNCTION update_updated_at_column();
 
--- 인덱스 생성 (검색 성능 향상)
+-- 한국어 풀텍스트 검색을 위한 설정
+CREATE TEXT SEARCH CONFIGURATION IF NOT EXISTS korean (COPY = simple);
+
+-- 풀텍스트 검색용 GIN 인덱스 생성
+CREATE INDEX IF NOT EXISTS idx_documents_content_tsv ON documents USING GIN(content_tsv);
+
+-- 기존 인덱스 생성 (검색 성능 향상)
 CREATE INDEX IF NOT EXISTS idx_documents_title ON documents(title);
 CREATE INDEX IF NOT EXISTS idx_documents_lang ON documents(lang);
 CREATE INDEX IF NOT EXISTS idx_documents_created_at ON documents(created_at);
