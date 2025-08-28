@@ -1,0 +1,45 @@
+# 1단계: 프로젝트 설정 및 의존성 정의
+# 
+# 이 파일은 uv로 프로젝트를 관리하기 위한 설정 파일입니다.
+# 
+# 작성해야 할 내용:
+# 1. [project] 섹션: 프로젝트 메타데이터 (name, version, description 등)
+# 2. dependencies: FastAPI, psycopg3, pydantic 등 필요한 패키지들
+# 3. [tool.uv] 섹션: 개발 의존성 (pytest, ruff, black 등)
+# 4. [tool.ruff], [tool.black], [tool.mypy]: 코드 품질 도구 설정
+#
+# 참고: pydantic-settings 대신 python-dotenv를 사용할 수도 있습니다.
+# psycopg[binary]는 psycopg3의 바이너리 배포판을 의미합니다.
+#
+# 예시 구조:
+# [project]
+# name = "fastapi-postgres-boot"
+# version = "0.1.0"
+# requires-python = ">=3.12"
+# dependencies = ["fastapi>=0.114", "uvicorn[standard]>=0.30", ...]
+#
+# 이제 위 내용을 바탕으로 실제 설정을 작성해보세요!
+
+[project]
+name = "fastapi-postgres-boot"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [ # 프로덕션에서 필요한 패키지들
+    "fastapi>=0.114.0",
+    "uvicorn[standard]>=0.30.0",
+    "psycopg2-binary>=2.9.0",   # PostgreSQL 드라이버
+    "psycopg-pool>=1.0.0",  
+    "pydantic-settings>=2",     # 환경 변수 관리
+    "pydantic>=2.0.0",
+    "sqlalchemy>=2.0.0",        # ORM
+    "alembic>=1.13.0"           # 데이터베이스 마이그레이션
+] 
+
+[tool.uv]
+dev-dependencies = [ # 개발 시에만 필요한 패키지들
+    "pytest",   # 테스트 프레임워크 
+    "httpx",    # HTTP 클라이언트 (테스트용)
+    "ruff",     # 코드 린터 (코드 품질 검사)
+    "black",    # 코드 포맷터 (자동 코드 정리)
+    "mypy"      # 타입 체커 (타입 검증)
+]
